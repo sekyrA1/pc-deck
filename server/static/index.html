@@ -186,6 +186,7 @@
             <select id="actionType">
               <option value="hotkey">Keyboard Shortcut (hotkey)</option>
               <option value="media">Media / Volume (media)</option>
+              <option value="app_volume">App Volume Mixer (app_volume)</option>
               <option value="open">Open App / Folder / URL (open)</option>
               <option value="command">Terminal Command (command)</option>
             </select>
@@ -217,6 +218,7 @@
     const HINTS = {
       hotkey: "Examples: <code>ctrl+shift+m</code>, <code>ctrl+shift+t</code>, <code>alt+tab</code>",
       media: "Values: <code>play_pause</code>, <code>next</code>, <code>prev</code>, <code>volume_up</code>, <code>volume_down</code>, <code>volume_mute</code>",
+      app_volume: "Format <code>app:+10</code>, <code>app:-10</code>, <code>app:50</code>, <code>app:mute</code> (e.g. <code>YouTube Music:+10</code>)",
       open: "Examples: <code>calc.exe</code>, <code>notepad.exe</code>, <code>https://youtube.com</code>",
       command: "Examples: <code>taskkill /IM discord.exe /F</code> or path to a <code>.bat</code> script",
     };

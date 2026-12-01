@@ -37,7 +37,7 @@ class ButtonIn(BaseModel):
     label: str = Field(..., min_length=1, max_length=40)
     icon: str = Field(default="⚡", max_length=8)
     color: str = Field(default="#3B82F6", max_length=20)
-    action_type: Literal["hotkey", "media", "open", "command"]
+    action_type: Literal["hotkey", "media", "open", "command", "app_volume"]
     payload: str = Field(..., min_length=1, max_length=500)
 
 
@@ -45,7 +45,7 @@ class ButtonPatch(BaseModel):
     label: str | None = Field(default=None, min_length=1, max_length=40)
     icon: str | None = Field(default=None, max_length=8)
     color: str | None = Field(default=None, max_length=20)
-    action_type: Literal["hotkey", "media", "open", "command"] | None = None
+    action_type: Literal["hotkey", "media", "open", "command", "app_volume"] | None = None
     payload: str | None = Field(default=None, min_length=1, max_length=500)
 
 

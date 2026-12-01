@@ -70,3 +70,22 @@ def test_websocket_sync_and_trigger(tmp_path: Path) -> None:
 
         ws.send_json({"type": "ping"})
         assert ws.receive_json() == {"type": "pong"}
+
+
+def test_app_volume_button_creation_and_trigger(tmp_path: Path) -> None:
+    client, executed = make_test_client(tmp_path)
+    res = client.post(
+        "/api/buttons",
+        json={
+            "label": "Music Vol +",
+            "icon": "🔊",
+            "color": "#ec4899",
+            "action_type": "app_volume",
+            "payload": "YouTube Music:+10",
+        },
+    )
+    assert res.status_code == 201
+    btn_id = res.json()["id"]
+    trig = client.post(f"/api/buttons/{btn_id}/trigger")
+    assert trig.status_code == 200
+    assert executed == [("app_volume", "YouTube Music:+10")]

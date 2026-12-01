@@ -53,6 +53,55 @@ def _parse_key(token: str) -> Key | str:
     raise ValueError(f"Unknown key: {token!r}")
 
 
+def _set_app_volume(payload: str) -> dict[str, Any]:
+    """Adjust volume or mute state for a specific Windows audio session."""
+    if ":" not in payload:
+        raise ValueError("Use format <app_name>:<+10|-10|50|mute> (e.g. YouTube Music:+10)")
+    target, op = payload.rsplit(":", 1)
+    target_clean = target.strip().lower()
+    op_clean = op.strip().lower()
+    if not target_clean or not op_clean:
+        raise ValueError("App name and volume operation are required.")
+
+    import comtypes
+    from pycaw.pycaw import AudioUtilities, ISimpleAudioVolume
+
+    comtypes.CoInitialize()
+    try:
+        sessions = AudioUtilities.GetAllSessions()
+        matched = 0
+        last_level = 0
+        target_norm = target_clean.replace("-", "").replace("_", "").replace(" ", "")
+        for session in sessions:
+            proc = session.Process
+            if not proc:
+                continue
+            proc_name = proc.name().lower()
+            proc_norm = proc_name.replace("-", "").replace("_", "").replace(" ", "")
+            if target_clean in proc_name or target_norm in proc_norm:
+                vol = session._ctl.QueryInterface(ISimpleAudioVolume)
+                if op_clean == "mute":
+                    current_mute = vol.GetMute()
+                    vol.SetMute(0 if current_mute else 1, None)
+                elif op_clean.startswith("+") or op_clean.startswith("-"):
+                    delta = int(op_clean) / 100.0
+                    new_vol = max(0.0, min(1.0, vol.GetMasterVolume() + delta))
+                    vol.SetMasterVolume(new_vol, None)
+                    last_level = round(new_vol * 100)
+                else:
+                    level = max(0, min(100, int(op_clean)))
+                    vol.SetMasterVolume(level / 100.0, None)
+                    last_level = level
+                matched += 1
+        if matched == 0:
+            raise ValueError(f"No active audio session found matching {target.strip()!r}.")
+        if op_clean == "mute":
+            return {"ok": True, "detail": f"Toggled mute for {target.strip()}"}
+        return {"ok": True, "detail": f"{target.strip()} volume: {last_level}%"}
+    finally:
+        comtypes.CoUninitialize()
+
+
 def execute_action(action_type: str, payload: str) -> dict[str, Any]:
     """Execute a deck button action on the host PC."""
     action = action_type.strip().lower()
@@ -94,5 +143,8 @@ def execute_action(action_type: str, payload: str) -> dict[str, Any]:
             raise ValueError("Empty command.")
         subprocess.Popen(cmd, shell=True)
         return {"ok": True, "detail": f"Command started: {cmd}"}
+
+    if action == "app_volume":
+        return _set_app_volume(payload)
 
     raise ValueError(f"Unsupported action type: {action_type!r}")
