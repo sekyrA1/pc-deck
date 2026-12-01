@@ -2,9 +2,15 @@
 
 from __future__ import annotations
 
+import os
+import sys
 import threading
-import time
 import webbrowser
+
+if sys.stdout is None:
+    sys.stdout = open(os.devnull, "w", encoding="utf-8")
+if sys.stderr is None:
+    sys.stderr = open(os.devnull, "w", encoding="utf-8")
 
 import pystray
 import uvicorn
@@ -28,7 +34,13 @@ def main() -> None:
     port = ConfigStore(get_default_config_path()).get_port()
     url = f"http://localhost:{port}"
 
-    config = uvicorn.Config(app, host="0.0.0.0", port=port, log_level="warning")
+    config = uvicorn.Config(
+        app,
+        host="0.0.0.0",
+        port=port,
+        log_config=None,
+        access_log=False,
+    )
     server = uvicorn.Server(config)
 
     server_thread = threading.Thread(target=server.run, daemon=True)
