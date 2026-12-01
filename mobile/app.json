@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "PC Deck",
+    "slug": "pc-deck-mobile",
+    "version": "1.0.0",
+    "orientation": "default",
+    "userInterfaceStyle": "dark",
+    "platforms": ["android", "ios"],
+    "android": {
+      "package": "com.pcdeck.mobile",
+      "versionCode": 1
+    },
+    "plugins": [
+      "expo-asset",
+      "./plugins/withCleartextTraffic"
+    ]
+  }
+}

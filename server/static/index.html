@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PC Deck — Command Dashboard</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface-2: #242836;
+      --border: #2e3345;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #5865f2;
+      --danger: #ef4444;
+      --success: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px;
+    }
+    .container { max-width: 1100px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 { margin: 0; font-size: 1.6rem; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .layout {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 24px;
+    }
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+    .card h2 { margin: 0 0 14px; font-size: 1.1rem; }
+    .qr-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface-2);
+      padding: 14px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+    }
+    .qr-box img { width: 150px; height: 150px; }
+    .ws-url {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 0.85rem;
+      background: #0b0d12;
+      padding: 6px 10px;
+      border-radius: 6px;
+      word-break: break-all;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--success);
+    }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin: 10px 0 4px; }
+    input, select {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+    input[type="color"] { padding: 3px; height: 38px; cursor: pointer; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .hint { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      background: var(--accent);
+      font-size: 0.92rem;
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn-secondary { background: var(--surface-2); border: 1px solid var(--border); }
+    .btn-danger { background: var(--danger); }
+    .btn-sm { padding: 5px 9px; font-size: 0.78rem; }
+    .actions-row { display: flex; gap: 8px; margin-top: 14px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 14px;
+    }
+    .deck-item {
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 150px;
+      border: 1px solid rgba(255,255,255,0.12);
+      position: relative;
+    }
+    .deck-icon { font-size: 2rem; }
+    .deck-label { font-weight: 700; font-size: 1rem; margin: 6px 0 2px; }
+    .deck-meta { font-size: 0.76rem; opacity: 0.85; word-break: break-all; }
+    .deck-controls {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #111827;
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>🎛️ PC Deck — Command Dashboard</h1>
+        <div class="subtitle">Create and edit custom buttons on your PC. Your mobile app updates automatically.</div>
+      </div>
+      <div id="clientsBadge" class="badge">0 devices connected</div>
+    </header>
+
+    <div class="layout">
+      <aside>
+        <div class="card" style="margin-bottom: 18px;">
+          <h2>📱 Connect Phone</h2>
+          <div class="qr-box">
+            <img id="qrImg" alt="Connection QR Code" />
+            <div class="ws-url" id="wsUrl">Loading...</div>
+          </div>
+          <div class="hint">Open the mobile app on the same Wi-Fi network and enter the IP address shown above.</div>
+        </div>
+
+        <div class="card">
+          <h2 id="formTitle">➕ New Button</h2>
+          <form id="buttonForm">
+            <input type="hidden" id="editId" />
+            <label for="label">Button label</label>
+            <input id="label" placeholder="e.g. Mute Discord" required />
+
+            <div class="row">
+              <div>
+                <label for="icon">Icon (Emoji)</label>
+                <input id="icon" value="⚡" maxlength="8" />
+              </div>
+              <div>
+                <label for="color">Color</label>
+                <input id="color" type="color" value="#5865F2" />
+              </div>
+            </div>
+
+            <label for="actionType">Action type</label>
+            <select id="actionType">
+              <option value="hotkey">Keyboard Shortcut (hotkey)</option>
+              <option value="media">Media / Volume (media)</option>
+              <option value="open">Open App / Folder / URL (open)</option>
+              <option value="command">Terminal Command (command)</option>
+            </select>
+
+            <label for="payload">Command / Shortcut</label>
+            <input id="payload" placeholder="e.g. ctrl+shift+m" required />
+            <div class="hint" id="payloadHint">
+              Examples: <code>ctrl+shift+m</code>, <code>alt+tab</code>, <code>win+d</code>
+            </div>
+
+            <div class="actions-row">
+              <button class="btn" type="submit" id="saveBtn">Save Button</button>
+              <button class="btn btn-secondary" type="button" id="cancelEditBtn" style="display:none;">Cancel</button>
+            </div>
+          </form>
+        </div>
+      </aside>
+
+      <main class="card">
+        <h2>🧩 Your Buttons</h2>
+        <div id="deckGrid" class="grid"></div>
+      </main>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const HINTS = {
+      hotkey: "Examples: <code>ctrl+shift+m</code>, <code>ctrl+shift+t</code>, <code>alt+tab</code>",
+      media: "Values: <code>play_pause</code>, <code>next</code>, <code>prev</code>, <code>volume_up</code>, <code>volume_down</code>, <code>volume_mute</code>",
+      open: "Examples: <code>calc.exe</code>, <code>notepad.exe</code>, <code>https://youtube.com</code>",
+      command: "Examples: <code>taskkill /IM discord.exe /F</code> or path to a <code>.bat</code> script",
+    };
+
+    const toastEl = document.getElementById("toast");
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.style.display = "block";
+      setTimeout(() => { toastEl.style.display = "none"; }, 2600);
+    }
+
+    document.getElementById("actionType").addEventListener("change", (e) => {
+      document.getElementById("payloadHint").innerHTML = HINTS[e.target.value] || "";
+    });
+
+    async function loadInfo() {
+      const res = await fetch("/api/info");
+      const data = await res.json();
+      document.getElementById("qrImg").src = data.qr_svg;
+      document.getElementById("wsUrl").textContent = data.ws_url;
+      document.getElementById("clientsBadge").textContent =
+        `${data.clients_connected} device(s) connected`;
+    }
+
+    async function loadButtons() {
+      const res = await fetch("/api/buttons");
+      const buttons = await res.json();
+      const grid = document.getElementById("deckGrid");
+      grid.innerHTML = "";
+      for (const btn of buttons) {
+        const el = document.createElement("div");
+        el.className = "deck-item";
+        el.style.background = btn.color || "#374151";
+        el.innerHTML = `
+          <div>
+            <div class="deck-icon">${btn.icon || "⚡"}</div>
+            <div class="deck-label">${escapeHtml(btn.label)}</div>
+            <div class="deck-meta">${btn.action_type}: ${escapeHtml(btn.payload)}</div>
+          </div>
+          <div class="deck-controls">
+            <button class="btn btn-secondary btn-sm" onclick="testButton('${btn.id}')">▶ Test</button>
+            <button class="btn btn-secondary btn-sm" onclick='editButton(${JSON.stringify(btn)})'>✏️</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteButton('${btn.id}')">🗑</button>
+          </div>
+        `;
+        grid.appendChild(el);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    window.editButton = (btn) => {
+      document.getElementById("editId").value = btn.id;
+      document.getElementById("label").value = btn.label;
+      document.getElementById("icon").value = btn.icon || "⚡";
+      document.getElementById("color").value = btn.color || "#5865F2";
+      document.getElementById("actionType").value = btn.action_type;
+      document.getElementById("payload").value = btn.payload;
+      document.getElementById("payloadHint").innerHTML = HINTS[btn.action_type] || "";
+      document.getElementById("formTitle").textContent = "✏️ Edit Button";
+      document.getElementById("cancelEditBtn").style.display = "inline-block";
+    };
+
+    function resetForm() {
+      document.getElementById("buttonForm").reset();
+      document.getElementById("editId").value = "";
+      document.getElementById("icon").value = "⚡";
+      document.getElementById("color").value = "#5865F2";
+      document.getElementById("formTitle").textContent = "➕ New Button";
+      document.getElementById("cancelEditBtn").style.display = "none";
+    }
+
+    document.getElementById("cancelEditBtn").addEventListener("click", resetForm);
+
+    document.getElementById("buttonForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const editId = document.getElementById("editId").value;
+      const body = {
+        label: document.getElementById("label").value.trim(),
+        icon: document.getElementById("icon").value.trim() || "⚡",
+        color: document.getElementById("color").value,
+        action_type: document.getElementById("actionType").value,
+        payload: document.getElementById("payload").value.trim(),
+      };
+      const url = editId ? `/api/buttons/${editId}` : "/api/buttons";
+      const method = editId ? "PUT" : "POST";
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (res.ok) {
+        showToast(editId ? "Button updated!" : "Button created!");
+        resetForm();
+        loadButtons();
+      } else {
+        showToast("Failed to save button.");
+      }
+    });
+
+    window.deleteButton = async (id) => {
+      const res = await fetch(`/api/buttons/${id}`, { method: "DELETE" });
+      if (res.ok) {
+        showToast("Button deleted.");
+        loadButtons();
+      }
+    };
+
+    window.testButton = async (id) => {
+      const res = await fetch(`/api/buttons/${id}/trigger`, { method: "POST" });
+      const data = await res.json();
+      showToast(res.ok ? (data.detail || "Executed!") : (data.detail || "Execution error"));
+    };
+
+    loadInfo();
+    loadButtons();
+    setInterval(loadInfo, 5000);
+  </script>
+</body>
+</html>
